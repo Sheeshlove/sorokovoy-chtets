@@ -1,0 +1,15 @@
+{
+ "enemies": {
+  "grey": {"name": "Серый", "hp": 16, "ac": 13, "attack": 4, "dice": 1, "sides": 6, "bonus": 2, "dex": 2, "con": 1, "wis": 0, "perception": 2},
+  "grey_senior": {"name": "Старший серый", "hp": 26, "ac": 14, "attack": 5, "dice": 1, "sides": 8, "bonus": 3, "dex": 1, "con": 2, "wis": 1, "perception": 3}
+ },
+ "encounters": {
+  "alley": {
+   "intro": "Конвой останавливается в узком месте. Онорину прижимают к стене.",
+   "enemies": ["grey_senior", "grey", "grey"],
+   "surpriseIf": ["cart_blocked"],
+   "fewerIf": ["greys_distracted"],
+   "won": "alley_won", "lost": "arrested", "fled": "alley_fled"
+  }
+ }
+}

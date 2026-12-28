@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сороковой чтец</title>
+<meta name="claude:search" content="Ролевая игра в браузере в жанре immersive sim: трёхмерная площадь фэнтезийного города осенним вечером, разговоры с проверками на двадцатигранном кубике, скрытность, пошаговый бой, прокачка героя. Игрок выбирает героя, ходит по площади и решает судьбу женщины, которая читает имена умерших. Похоже на Baldur's Gate 3 и Dishonored.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,800;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Площадь Богов в Тир-Крайсе"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header id="hud" hidden>
+  <div id="stats"></div>
+  <button id="sheet">Герой</button>
+</header>
+<p id="watch" role="status" hidden>Серые вас видят</p>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="bar" hidden><button id="use" class="main" hidden></button><button id="sneak" aria-pressed="false">Красться</button><button id="wait">Ждать пяти часов</button></div>
+<main id="panel" hidden></main>
+<section id="title">
+  <div class="intro">
+    <h1>Сороковой чтец</h1>
+    <p id="lead">Площадь Богов, осень 361 года. Через полчаса вдова советника поднимется на ступени храма и начнёт читать имена умерших. Тайные Дела уже ждут.</p>
+    <div id="menu"><p id="loading">Строим город…</p></div>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
