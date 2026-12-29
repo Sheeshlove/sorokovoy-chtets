@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тир-Крайс в 3D</title>
+<meta name="claude:search" content="Объёмная карта фэнтезийного города Тир-Крайс для настольной ролевой игры: рельефный макет с домами, стенами, рекой, гаванью и замком. Карту можно вращать и приближать, открывать карточки мест, прокладывать пеший маршрут с расстоянием и временем, переключать утро, день, вечер и ночь. По улицам ходят прохожие, телеги и дозоры, в гавань заходит корабль. Тёмное оформление, осенний лес, похоже на 3D-карту Баровии.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f1c22;--side:#13242b;--pan:#172b33;--line:#2f4750;--ink:#f1ece0;--mute:#a9b7b8;--acc:#ff9a4a;--accd:#c9581a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;margin:0;line-height:1.05;font-weight:700}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);height:100%}
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100%;overflow:hidden;z-index:6}
+.head{padding:20px 18px 10px}
+.head h1{font-size:38px}
+.head p{margin:4px 0 0;color:var(--mute)}
+.tabs{display:flex;margin:0 18px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:44px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc);font-weight:700}
+.pane{flex:1;overflow-y:auto;padding:14px 18px 18px;overscroll-behavior:contain}
+input[type=search],input[type=password],select{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 12px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.chips button,.btn{min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:6px;background:none}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{list-style:none;margin:0;padding:0}
+.list h3{font-size:18px;padding:14px 0 4px}
+.list button{display:flex;gap:10px;align-items:center;width:100%;min-height:42px;border:0;border-top:1px solid #21373f;background:none;text-align:left;padding:4px 6px}
+.list button:hover{background:var(--pan)}
+.list button[aria-current=true]{background:#3a2a20}
+.dia{flex:none;width:10px;height:10px;transform:rotate(45deg);background:var(--k);border:1px solid #0008}
+.list b{margin-left:auto;color:var(--mute);font-weight:500}
+label{display:block;margin:0 0 4px}
+.row{display:flex;gap:8px;margin-bottom:12px}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#1d1005;font-weight:700;flex:1}
+.btn{min-height:44px;white-space:nowrap}.links .btn{white-space:normal;text-align:left}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px}
+.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--acc);flex:none}
+.res{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.res strong{font:700 30px/1.1 Alegreya,serif;display:block}
+.res ul{margin:10px 0 0;padding-left:18px}
+.res li{margin-bottom:6px}
+.mute{color:var(--mute)}
+.gm{border-top:1px solid var(--line);padding:10px 18px 14px}
+.gm summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--mute)}
+.gm form{display:flex;gap:8px;margin-top:6px}
+.view{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#2b4a55 0,#182d36 46%,#0c161b 100%)}
+.view[data-t='0']{background:radial-gradient(ellipse at 50% 42%,#5d6670 0,#2b3c48 46%,#101b22 100%)}.view[data-t='2']{background:radial-gradient(ellipse at 50% 42%,#5e4350 0,#2c2734 46%,#110f18 100%)}.view[data-t='3']{background:radial-gradient(ellipse at 50% 42%,#1c2c44 0,#101a2b 46%,#070b14 100%)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c.drag{cursor:grabbing}#c.aim{cursor:crosshair}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;display:flex;align-items:center;white-space:nowrap;border:0;background:none;padding:0;pointer-events:none;will-change:transform;height:26px;margin-top:-13px}
+.lb i{flex:none;width:13px;height:13px;margin:0 6.5px;transform:rotate(45deg);background:var(--k);border:2px solid #14100c;box-shadow:0 0 0 1px #fff9}
+.lb span{background:#0c171ccc;padding:1px 7px;border-radius:3px;font:700 15px/20px Alegreya,Georgia,serif}
+.lb.l{flex-direction:row-reverse}
+.lb.n span{display:none}
+.lb.on i{background:#fff;box-shadow:0 0 0 3px var(--acc)}
+.lb.on span{background:var(--acc);color:#1d1005}
+.lb.hv{z-index:5}.lb.hv span,.lb:focus span{display:block}.lb.hv:not(.on) span{background:#0c171c}
+.geo{position:absolute;left:0;top:0;white-space:nowrap;font:italic 500 15px/1 Alegreya,serif;color:#eaf3f3;text-shadow:0 0 3px #08161c,0 0 6px #08161c,0 1px 2px #08161c}
+.geo.s{font:500 13px/1 "Alegreya Sans",sans-serif;color:#fff7e4;letter-spacing:.02em}
+.geo.d{font:700 24px/1 Alegreya,serif;color:#fff;letter-spacing:.01em}
+.pin{position:absolute;left:0;top:0;width:28px;height:28px;display:grid;place-items:center;background:#ff4f9a;color:#1a0610;font-weight:700;border:2px solid #fff;border-radius:50% 50% 50% 4px;pointer-events:none;z-index:2}
+.tools{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;z-index:4}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#13242be6}
+.seg button{min-height:44px;padding:0 13px;border:0;background:none}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tl{width:44px;height:44px;border:1px solid var(--line);border-radius:6px;background:#13242be6;display:grid;place-items:center;padding:0}
+.tl:hover{background:#28434d}
+.tl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.comp{position:absolute;left:14px;top:14px;width:58px;height:58px;border-radius:50%;border:1px solid var(--line);background:#13242be6;padding:0;z-index:4}
+.comp svg{width:100%;height:100%;display:block}
+.card{position:absolute;right:14px;bottom:14px;width:min(370px,calc(100% - 28px));max-height:min(62%,520px);overflow-y:auto;background:#13242bf5;border:1px solid var(--line);border-radius:8px;padding:16px 18px;z-index:5}
+.card h2{font-size:27px;padding-right:40px}
+.card p{margin:8px 0 0}
+.card .x{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;font-size:24px}
+.acts,.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.links .btn{min-height:36px;font-size:15px}
+.card h3{font-size:18px;margin-top:14px}
+.hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--acc);color:#1d1005;font-weight:700;padding:9px 16px;border-radius:6px;z-index:4;text-align:center}
+.load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;z-index:3}
+.load b{font:700 28px/1.1 Alegreya,serif}
+.load div{width:220px;height:4px;background:#ffffff26;border-radius:2px;overflow:hidden}
+.load u{display:block;height:100%;width:4%;background:var(--acc)}
+.menu{display:none}
+@media(max-width:760px){
+.app{grid-template-columns:minmax(0,1fr)}
+.side{position:absolute;inset:0 auto 0 0;width:min(320px,88vw);transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s}
+.open .side{transform:none;visibility:visible;box-shadow:0 0 0 100vw #0008}
+.menu{display:block;position:absolute;left:14px;top:14px;z-index:4;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:#13242bf5;font-weight:700}
+.comp{top:68px;width:48px;height:48px}
+.lb span{font-size:14px}.geo.d{font-size:19px}
+.card{left:14px;right:14px;width:auto;max-height:46%}
+.tl.opt{display:none}.tod button{padding:0 10px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<aside class="side" aria-label="Места и маршруты">
+  <div class="head"><h1>Тир-Крайс</h1><p>Столица Зундарии, осень 361 года</p></div>
+  <div class="tabs" role="tablist"><button id="tP" role="tab" aria-selected="true">Места</button><button id="tR" role="tab" aria-selected="false">Маршрут</button></div>
+  <div class="pane" id="pP">
+    <input type="search" id="q" placeholder="Найти место" aria-label="Найти место">
+    <div class="chips" id="chips"></div>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="pane" id="pR" hidden>
+    <label for="rA">Откуда</label><div class="row"><select id="rA"></select><button class="btn" id="aA">На карте</button></div>
+    <label for="rB">Куда</label><div class="row"><select id="rB"></select><button class="btn" id="aB">На карте</button></div>
+    <label class="chk"><input type="checkbox" id="rO"><span>Открыть Царский мост и Северные ворота (есть царская печать)</span></label>
+    <div class="row"><button class="btn go" id="rGo">Проложить</button><button class="btn" id="rSw" aria-label="Поменять местами">⇅</button><button class="btn" id="rX">Сбросить</button></div>
+    <div id="rOut" class="res mute" aria-live="polite">Выберите два места из списка или поставьте точки на карте. Маршрут идёт по улицам, через мосты и ворота.</div>
+  </div>
+  <details class="gm" id="gmD"><summary id="gmS">Вкладка Мастера</summary>
+    <form id="gmF"><input type="password" id="gmP" placeholder="Пароль" aria-label="Пароль Мастера" autocomplete="current-password"><button class="btn">Открыть</button></form>
+    <p class="mute" id="gmE" style="margin:6px 0 0">Пароль тот же, что у плоской карты.</p>
+    <button class="btn" id="gmX" hidden>Скрыть заметки Мастера</button>
+  </details>
+</aside>
+<main class="view" id="view">
+  <canvas id="c" tabindex="0" aria-label="Объёмная карта Тир-Крайса. Стрелки двигают карту, Q и E вращают, плюс и минус меняют масштаб."></canvas>
+  <div id="lab"></div>
+  <button class="menu" id="menu">Места и маршрут</button>
+  <button class="comp" id="comp" aria-label="Повернуть карту севером вверх"><svg viewBox="0 0 58 58" id="cmp"><path d="M29 14l6 16h-12z" fill="#ff9a4a"/><path d="M29 46l6-16h-12z" fill="#a9b7b8"/><text x="29" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="#f1ece0" font-family="Alegreya Sans,sans-serif">С</text></svg></button>
+  <div class="tools">
+    <div class="seg"><button id="v3" aria-pressed="true">Рельеф</button><button id="v2" aria-pressed="false">Сверху</button></div>
+    <div class="seg tod" role="group" aria-label="Время суток"><button id="t0" aria-pressed="false">Утро</button><button id="t1" aria-pressed="true">День</button><button id="t2" aria-pressed="false">Вечер</button><button id="t3" aria-pressed="false">Ночь</button></div>
+    <div class="seg tod" role="group" aria-label="Что показывать"><button id="an" aria-pressed="true">Анимация</button><button id="tog" aria-pressed="true">Текст</button></div>
+    <button class="tl opt" id="zI" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="tl opt" id="zO" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="tl opt" id="rL" aria-label="Повернуть влево"><svg viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12h-3M8 5L4 9l4 4"/></svg></button>
+    <button class="tl opt" id="rR" aria-label="Повернуть вправо"><svg viewBox="0 0 24 24"><path d="M20 9H10a6 6 0 0 0 0 12h3M16 5l4 4-4 4"/></svg></button>
+    <button class="tl" id="home" aria-label="Показать весь город"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <div class="card" id="card" hidden></div>
+  <div class="hint" id="hint" hidden></div>
+  <div class="load" id="load"><b id="lT">Загружаю карту</b><div><u id="lB"></u></div></div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="geo.js"></script>
+<script src="data.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

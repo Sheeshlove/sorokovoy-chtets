@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта: Приказчик Тайных Дел</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: справочник Мастера к столу, ночной и тихий
+   IDEA ночной план квартала, который держит в руках шпион Тайных Дел, со светокаменными постами
+   PICTURE большая карта Гран-Крайса и планы трёх этажей Канцелярии, всё кликается
+   COLOUR фиолетово-чёрная ночь, камень, оранжевый Светокамень для охраны, розовый для целей
+   TYPE Philosopher + PT Sans
+   LAYOUT ноутбук: карта слева, карточка места справа, шкала времени под картой; телефон: карта, шкала, карточка */
+:root{color-scheme:dark;--bg:#15121c;--land:#211c2a;--street:#3a3346;--water:#1c3247;--line:#6d6480;--ink:#ece8f2;--soft:#a89fb8;--guard:#ff8a3d;--goal:#ff5c8a;--panel:#1d1926}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "PT Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Philosopher,Georgia,serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(30px,4vw,44px);text-wrap:balance}
+.top p{margin:6px 0 0;color:var(--soft);max-width:62ch}
+.keys{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--soft)}
+.keys span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+</style>
+<header class="top">
+  <div>
+    <h1>Приказчик Тайных Дел: карта ночи</h1>
+    <p>Нажмите на место, чтобы увидеть, кто там и что происходит. Канцелярия открывается планами этажей. Шкала внизу показывает события вечера и где в это время Отмар.</p>
+  </div>
+  <div class="keys">
+    <span><i class="dot" style="background:var(--goal)"></i>Главная цель</span>
+    <span><i class="dot" style="background:var(--guard)"></i>Охрана, завесы, собаки</span>
+    <span><i class="dot" style="background:#d9d2e6"></i>Место и люди</span>
+    <span><i class="dot" style="border:2px solid #fff"></i>Отмар сейчас</span>
+  </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:18px;padding:8px max(4vw,16px) 18px;align-items:start}
+.mapcol{display:grid;gap:10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--panel);border:1px solid #3a3346;border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--soft)}
+.seg button[aria-pressed=true]{background:#ece8f2;color:#15121c;font-weight:700}
+.seg button:focus-visible,.chip:focus-visible,.mk:focus-visible{outline:2px solid var(--goal);outline-offset:2px}
+.tog{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--soft);padding:6px 8px;min-height:40px;cursor:pointer}
+.tog input{width:18px;height:18px;accent-color:var(--guard)}
+.figwrap{overflow-x:auto;border-radius:14px;border:1px solid #2c2637;background:var(--land)}
+.fig{position:relative;min-width:720px;aspect-ratio:1000/640}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"PT Sans",sans-serif;paint-order:stroke;stroke:var(--land);stroke-width:5px;stroke-linejoin:round}
+.lbl{fill:var(--soft);font-size:20px}
+.zone{fill:#8a809c;font-size:26px;font-family:Philosopher,serif}
+.mk{cursor:pointer}
+.mk circle.b{stroke:#15121c;stroke-width:3}
+.mk text{font-size:18px;font-weight:700;fill:#15121c;stroke:none;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.mk.sel circle.b{stroke:#fff;stroke-width:4}
+.room{cursor:pointer}
+.room rect{stroke:#15121c;stroke-width:3}
+.room text{font-size:20px;fill:#15121c;stroke:none;pointer-events:none}
+.room .n{font-weight:700}
+.room.sel rect{stroke:#fff;stroke-width:5}
+.otmar{pointer-events:none;fill:none;stroke:#fff;stroke-width:3;animation:pulse 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
+.guards circle{fill:var(--guard)}
+.hide{display:none}
+</style>
+<main class="main">
+  <section class="mapcol" aria-label="Карта">
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Вид">
+        <button id="v-city" aria-pressed="true">Город</button>
+        <button id="v-in" aria-pressed="false">Канцелярия</button>
+      </div>
+      <div class="seg" role="group" aria-label="Этаж" id="floors" hidden>
+        <button data-f="0" aria-pressed="false">Подвал</button>
+        <button data-f="1" aria-pressed="true">Первый</button>
+        <button data-f="2" aria-pressed="false">Второй</button>
+      </div>
+      <label class="tog"><input type="checkbox" id="t-guard" checked> Посты охраны</label>
+      <label class="tog"><input type="checkbox" id="t-route" checked> Маршрут</label>
+    </div>
+    <div class="figwrap"><div class="fig">
+      <svg id="city" viewBox="0 0 1000 640" role="img" aria-label="План квартала у Площади Богов">
+        <defs>
+          <pattern id="roof" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="14" height="14" fill="#262030"/><line x1="0" y1="0" x2="0" y2="14" stroke="#2e2739" stroke-width="5"/></pattern>
+          <linearGradient id="wat" x1="0" x2="1"><stop offset="0" stop-color="#17293b"/><stop offset="1" stop-color="#22405a"/></linearGradient>
+        </defs>
+        <rect width="1000" height="640" fill="var(--land)"/>
+        <g fill="url(#roof)" stroke="#120f18" stroke-width="2">
+          <rect x="20" y="20" width="190" height="180" rx="6"/>
+          <rect x="300" y="190" width="120" height="110" rx="4"/><rect x="440" y="190" width="130" height="110" rx="4"/>
+          <rect x="300" y="360" width="270" height="140" rx="4"/><rect x="300" y="520" width="270" height="100" rx="4"/>
+          <rect x="640" y="20" width="340" height="70" rx="4"/><rect x="640" y="560" width="340" height="70" rx="4"/>
+        </g>
+        <path d="M20 205 H215 V20" fill="none" stroke="#5c5470" stroke-width="6" stroke-dasharray="14 6"/>
+        <path d="M245 0 C230 160 265 300 240 640" stroke="url(#wat)" stroke-width="46" fill="none"/>
+        <path d="M612 140 C600 260 620 420 606 640" stroke="url(#wat)" stroke-width="28" fill="none"/>
+        <path d="M262 330 H700" stroke="var(--street)" stroke-width="30"/>
+        <path d="M480 330 V560" stroke="var(--street)" stroke-width="18"/>
+        <rect x="590" y="312" width="44" height="36" fill="#4a4258" stroke="#120f18" stroke-width="2"/>
+        <rect x="700" y="230" width="280" height="320" rx="8" fill="#2b2536" stroke="#4a4258" stroke-width="2"/>
+        <rect x="650" y="110" width="110" height="110" rx="6" fill="#322b3e" stroke="#5c5470" stroke-width="2"/>
+        <path d="M665 220 h80 l-8 16 h-64 z" fill="#4a4258"/>
+        <rect x="780" y="96" width="190" height="124" rx="4" fill="#3a3346" stroke="#ece8f2" stroke-width="2"/>
+        <rect x="895" y="40" width="75" height="54" fill="#2b2536" stroke="#5c5470" stroke-width="2"/>
+        <g fill="#2f2839" stroke="#4a4258" stroke-width="2"><rect x="990" y="260" width="10" height="250"/><circle cx="740" cy="590" r="22"/><circle cx="820" cy="590" r="22"/><circle cx="900" cy="590" r="22"/></g>
+        <path d="M698 310 h4 M698 350 h4" stroke="var(--guard)" stroke-width="5"/>
+        <rect x="839" y="400" width="12" height="40" fill="#5c5470"/>
+        <text class="zone" x="34" y="232">Дроу-Крайс</text>
+        <text class="zone" x="300" y="176">Солодовая улица</text>
+        <text class="zone" x="742" y="534">Площадь Богов</text>
+        <text class="lbl" x="784" y="88">Канцелярия</text>
+        <text class="lbl" x="652" y="104">Храм Ульраниеля</text>
+        <text class="lbl" x="898" y="34">Псарня</text>
+        <text class="lbl" x="268" y="614">Канал</text>
+        <text class="lbl" x="618" y="626">Хмельная протока</text>
+        <path id="route" d="M150 120 C200 160 220 200 250 230 C262 260 268 300 300 330 H700 C760 330 830 300 875 222" fill="none" stroke="#ece8f2" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+        <g id="guards" class="guards">
+          <circle cx="598" cy="300" r="6"/><circle cx="626" cy="360" r="6"/>
+          <circle cx="684" cy="300" r="6"/><circle cx="684" cy="360" r="6"/><circle cx="670" cy="312" r="6"/><circle cx="670" cy="348" r="6"/>
+          <circle cx="760" cy="300" r="6"/><circle cx="800" cy="480" r="6"/><circle cx="930" cy="330" r="6"/><circle cx="880" cy="500" r="6"/><circle cx="950" cy="440" r="6"/><circle cx="760" cy="420" r="6"/>
+          <circle cx="866" cy="420" r="6"/>
+          <circle cx="915" cy="70" r="6"/>
+        </g>
+        <g id="towers"><path d="M788 238 L760 330 L820 330 Z M962 238 L934 330 L994 330 Z" fill="var(--guard)" opacity=".16"/></g>
+        <g id="cityMk"></g>
+      </svg>
+      <svg id="inside" class="hide" viewBox="0 0 1000 640" role="img" aria-label="План этажа Канцелярии">
+        <rect width="1000" height="640" fill="var(--land)"/>
+        <rect x="60" y="60" width="880" height="520" rx="10" fill="#1a1622" stroke="#5c5470" stroke-width="4"/>
+        <g id="plan"></g>
+        <text class="lbl" x="500" y="632" text-anchor="middle">юг: фасад на Площадь Богов</text>
+        <text class="lbl" x="500" y="40" text-anchor="middle" id="north">север</text>
+      </svg>
+    </div></div>
+    <style>
+    .time{background:var(--panel);border:1px solid #2c2637;border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+    .time .row{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+    .clock{font:700 30px/1 Philosopher,serif;white-space:nowrap}
+    .ev{color:var(--ink)}
+    .om{color:var(--soft);font-size:14px}
+    input[type=range]{width:100%;accent-color:var(--goal);height:32px}
+    .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+    </style>
+    <div class="time" aria-label="Шкала времени">
+      <div class="row"><span class="clock" id="clock">19:30</span><span class="ev" id="ev"></span></div>
+      <input type="range" id="slider" min="0" max="14" value="0" step="1" aria-label="Время вечера">
+      <div class="ticks"><span>19:30</span><span>21:00</span><span>22:20</span><span>23:30</span><span>01:00</span></div>
+      <div class="om" id="om"></div>
+    </div>
+  </section>
+
+  <style>
+  .card{background:var(--panel);border:1px solid #2c2637;border-radius:14px;padding:18px;position:sticky;top:12px}
+  .tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;color:#15121c;font-weight:700;margin-bottom:8px}
+  .card h2{font-size:28px;margin-bottom:4px}
+  .card .zn{color:var(--soft);font-size:14px;margin:0 0 12px}
+  .card h3{font-family:"PT Sans",sans-serif;font-size:14px;color:var(--soft);font-weight:700;margin:14px 0 4px}
+  .card p{margin:0 0 6px}
+  .card ul{margin:0;padding-left:18px}
+  .card li{margin:2px 0}
+  .now{margin-top:12px;padding:8px 10px;border-radius:10px;border:1px solid #fff;font-size:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chip{border:1px solid #3a3346;background:none;border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:14px}
+  .chip:hover{border-color:var(--soft)}
+  </style>
+  <aside class="card" id="card" aria-live="polite"></aside>
+</main>
+
+<style>
+.all{padding:0 max(4vw,16px) 28px}
+.all h2{font-size:24px;margin:6px 0 10px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 22px}
+.cols h3{font-family:"PT Sans",sans-serif;font-size:14px;color:var(--soft);margin:10px 0 4px}
+.cols button{display:block;width:100%;text-align:left;background:none;border:0;padding:6px 0;min-height:36px;cursor:pointer;border-bottom:1px solid #2c2637}
+.cols button:hover{color:#fff}
+.foot{padding:0 max(4vw,16px) 28px;color:var(--soft);font-size:14px}
+.foot a{color:var(--ink)}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.card{position:static}}
+</style>
+<section class="all" aria-label="Все места">
+  <h2>Все места</h2>
+  <div class="cols" id="list"></div>
+</section>
+<p class="foot">Источник: модуль <a href="https://claude.ai/artifact/JCc6fntfcnCu7SHFXrw5et">«Приказчик Тайных Дел»</a>. Схема блоками: <a href="https://claude.ai/artifact/7dbCXL79kKsLGDt6pVM3nb">доска с картой мест</a>.</p>
+
+<script>
+{
+const C={goal:'#ff5c8a',guard:'#ff8a3d',place:'#d9d2e6'};
+const KIND={goal:'Главная цель',guard:'Охрана',place:'Место'};
+const P=[
+{id:'d1',n:'А',z:'Дроу-Крайс',k:'place',x:110,y:110,name:'Двор литейной',who:'Тайрза Ат\'Веррин, Дитрих Гайен, Лисса Нолль',what:['Брифинг. Тайрза требует чёрную книгу, смерть Отмара и сожжённый реестр ворот.','Дитрих хочет Отмара живым: это свидетель отравления его родителей.','Лисса просит спасти дядю, капитана Нолля, который в 22:00 ужинает у Приказчика.','Сюда партия возвращается после миссии.'],notes:['Снаряжение: 6 сонных болтов дроу (Телосложение Сл 13), план площади.'],rel:['d2','c13']},
+{id:'d2',n:'Б',z:'Дроу-Крайс',k:'place',x:236,y:190,name:'Водосток под литейной',who:'Гвидо, лодочник Маларка',what:['Лодка уходит в канал мимо ворот с реестром, и партия не попадает в записи.'],notes:['Гвидо ждёт у пристани на Солодовой до 1:00.'],rel:['s1']},
+{id:'s1',n:'1',z:'Солодовая улица',k:'place',x:290,y:330,name:'Пристань на Солодовой',who:'Гвидо с лодкой',what:['Старт миссии и путь отхода.','При тревоге 3 лодка ждёт под Хмельным мостом.'],notes:[],rel:['d2','s5']},
+{id:'s2',n:'2',z:'Солодовая улица',k:'place',x:360,y:245,name:'Дом старухи Улы',who:'Ула; двое «Аптекарей» у двери',what:['Ула просит прогнать бандитов или вылить её пузырёк в их чан.','В пузырьке смертельный яд: умрут и бандиты, и те, кто завтра купит бальзам.'],notes:['Проницательность Сл 14: она лжёт. Медицина Сл 13: яд опознан.','Награда: воронья косточка (раз в день переброс Скрытности) и путь по подвалам мимо второй завесы.','Вариант Мастера: это Урсула под личиной.'],rel:['s3','s6']},
+{id:'s3',n:'3',z:'Солодовая улица',k:'place',x:435,y:430,name:'Старая солодовня',who:'Мордекай Шмаль, 8 «Аптекарей», Кассиан Дрю на цепи',what:['Банда варит «Бальзам Милосердных» и продаёт его по 5 зм как лекарство от лихорадки.','Чан в главном цехе, у него всегда двое.'],notes:['Окно сушильни с крыши: Атлетика Сл 12.','Освобождённый Кассиан станет торговцем партии.','Погоню можно увести к патрулю у моста.'],rel:['s2','s5']},
+{id:'s4',n:'4',z:'Солодовая улица',k:'place',x:505,y:245,name:'Дом лекаря Тейвена',who:'Никого; патруль поблизости',what:['Тетрадь «Девять дней»: у всех умерших членов Совета смерть на девятый день, серые лунки ногтей, незаживающие раны.'],notes:['Сейф: код 2-8-7 или Ловкость Сл 16. Внутри 150 зм, 2 зелья лечения и неготовое противоядие.'],rel:['c3']},
+{id:'s5',n:'5',z:'Солодовая улица',k:'guard',x:612,y:330,name:'Хмельной мост, завеса 1',who:'2 гвардейца',what:['Светокаменная завеса: 6к10 силовым (спасбросок Ловкости Сл 15), тревога +1.'],notes:['Перенастройка: Воровские инструменты или Магия Сл 14.','Вынуть кристалл: завеса гаснет, кристалл стоит 50 зм.','Обход по крышам солодовни или под мостом: Акробатика Сл 13.'],rel:['s1','s6']},
+{id:'s6',n:'6',z:'Солодовая улица',k:'guard',x:676,y:330,name:'Ворота площади, завеса 2',who:'4 гвардейца, дежурный в будке',what:['Вторая завеса.','У дежурного изъятая стеклянная лиса для Кроута, на ящике набор для перенастройки (преимущество на проверку).'],notes:['Обход: подвалы Улы или крыши над воротами (Атлетика Сл 15).'],rel:['s5','s2']},
+{id:'p1',n:'7',z:'Площадь Богов',k:'place',x:705,y:250,name:'Ступени храма Ульраниеля',who:'Чтец Юрген, серые; позже старый жрец',what:['20:00 Перекличка: Юрген читает имена, через минуту его уводят в Канцелярию.','Две минуты вся охрана смотрит на ступени.'],notes:['Отбить Юргена на площади: тревога 3.','Можно сдаться вместо него и попасть в допросную без оружия.','Жрец расскажет о крипте тому, кто поможет смыть кровь со ступеней.'],rel:['c10','p4']},
+{id:'p2',n:'8',z:'Площадь Богов',k:'place',x:845,y:390,name:'Позорный столб',who:'Ортвин Галь; гвардеец с ключом',what:['Писарь реестра, продававший сведения Маларку и выдавший его на допросе. Сегодня третий день позора.'],notes:['Замок цепей: Ловкость Сл 13.','Даёт пароль «Девятый колокол», ответ «Бьёт для тех, кто слушает».','Код псарни 2-1-7, время ужина и намёк на яд.','Хочет занять место Отмара.'],rel:['c1','c6','c13']},
+{id:'p3',n:'9',z:'Площадь Богов',k:'guard',x:875,y:255,name:'Две вышки',who:'По гвардейцу с прожектором',what:['Лучи ходят по площади в постоянном ритме.'],notes:['Внимательность Сл 12: ритм понят, преимущество на Скрытность при переходе площади.','Попавшего в луч гвардеец проверяет с преимуществом.'],rel:['p2']},
+{id:'p4',n:'10',z:'Площадь Богов',k:'place',x:672,y:150,name:'Крипта храма',who:'Никого',what:['Заложенный ход в подвал Канцелярии, на склад конфиската.'],notes:['Найти кладку: Анализ Сл 14. Разобрать: 10 минут.'],rel:['c7']},
+{id:'p5',n:'К',z:'Площадь Богов',k:'goal',x:875,y:158,name:'Канцелярия Тайных Дел',who:'Отмар Гримм, серые, гвардия',what:['Главная цель миссии. Нажмите «Канцелярия» над картой, чтобы открыть планы этажей.'],notes:['Главные двери: пароль Ортвина или Обман Сл 16.','Псарня: код 2-1-7.','Карниз с крыши храма: Атлетика Сл 13, окна второго этажа.','Крипта храма, или сдаться на Перекличке.'],rel:['c1','c6','c7','c8']},
+{id:'c1',f:1,n:'1',z:'Первый этаж',k:'guard',r:[380,440,240,120],name:'Вестибюль',who:'Дежурный писарь, 2 серых',what:['Писарь спрашивает пароль.','На вешалке 10 серых плащей новобранцев: в них не обращают внимания на первом этаже и в подвале.'],notes:['Вблизи агент заговорит: Обман Сл 13.','Дверь в подвал справа от входа.'],rel:['c7','c2']},
+{id:'c2',f:1,n:'2',z:'Первый этаж',k:'place',r:[280,180,440,240],name:'Зал наставлений',who:'Наставник Ремер, 15 новобранцев',what:['20:30–21:15 Ремер диктует семь правил молчания.','Правила 5 и 7 подсказывают нелетальный исход: клеймо Безымянного лишает имени даже агента.','Бюст Ульриха: поворот короны по часовой открывает тайный кабинет.'],notes:['Заметить потёртую корону: Анализ Сл 13.','После занятия Ремер охотно расскажет о клейме.'],rel:['c3','c11']},
+{id:'c3',f:1,n:'3',z:'Первый этаж',k:'goal',r:[420,70,160,100],name:'Тайный кабинет Отмара',who:'Отмар в 21:20',what:['Рецепт «серой росы» и два флакона: малая доза и большая.','Три валика: имена умерших членов Совета, «роса не ошибается, девять дней», код сейфа 2-0-3.','Неотправленное письмо дочерям в Черн и их портрет (400 зм).'],notes:['80 зм, 4 сонных болта.','Рецепт нужен, чтобы довести противоядие Тейвена.'],rel:['s4','c12','c13']},
+{id:'c4',f:1,n:'4',z:'Первый этаж',k:'place',r:[80,180,180,240],r2:[740,180,180,240],name:'Комнаты писарей',who:'Писарь (к6: на 1–3 комната пуста)',what:['Счётные книги и переписка.'],notes:['7 серебряных чернильниц по 10 зм.'],rel:['c2']},
+{id:'c5',f:1,n:'5',z:'Первый этаж',k:'guard',r:[80,440,280,120],r2:[640,440,280,120],name:'Лестницы',who:'По гвардейцу на каждой',what:['Ведут на второй этаж.'],notes:[],rel:['c8']},
+{id:'c6',f:0,n:'6',z:'Подвал',k:'guard',r:[560,80,360,300],name:'Псарня',who:'4 мастифа, псарь',what:['Дверь во двор с кодовым замком 2-1-7.'],notes:['Успокоить: Уход за животными Сл 14; или сонные болты, или мясо со снотворным.','Лай дольше минуты: тревога +1.'],rel:['p2','c7']},
+{id:'c7',f:0,n:'7',z:'Подвал',k:'place',r:[80,80,460,300],name:'Склад конфиската',who:'Никого',what:['Ящик с вещами Маларка: трубка, бумажник, самодельный амулет от лихорадки.','Две пустые временные камеры.','Заложенная дверь в крипту храма, лестница в вестибюль.'],notes:[],rel:['p4','c1']},
+{id:'c8',f:2,n:'8',z:'Второй этаж',k:'guard',r:[80,270,840,60],name:'Коридоры',who:'6 старших агентов',what:['У двоих на поясе ключ от смотровой.','Каждые 15 минут снизу поднимается дежурный с докладом: тела надо прятать.'],notes:['Ключ с пояса: Ловкость рук Сл 14.','Обход снаружи по карнизам: Акробатика Сл 12 за переход.','Плащ здесь не спасает: старшие агенты знают друг друга.'],rel:['c11','c9']},
+{id:'c9',f:2,n:'9',z:'Второй этаж',k:'goal',r:[700,80,220,170],name:'Архив',who:'2 архивариуса; Отмар в 20:45',what:['Досье Маларка: камера 9 нижнего яруса, допросы 23:00–3:00 ведёт Северин. Пометка «Взять Ленца».','План Молчальни и график караулов на десять дней.','Реестр ворот Дроу-Крайса, три тома.','«Наставление о Безымянных»: как ставят клеймо и что оно значит.'],notes:['Сжечь реестр: минута, дым, тревога +1. Залить чернилами: 7 минут, без следа.','60 зм в ящике стола.'],rel:['c10','c11']},
+{id:'c10',f:2,n:'10',z:'Второй этаж',k:'place',r:[80,80,260,170],name:'Допросная',who:'Дознаватель Брант, писарь, Юрген с 21:00',what:['22:30 Брант вытягивает из Юргена имя Лиссы.','23:00 Юргена клеймят и увозят в Молчальню.','Кресло и жаровня нужны для клейма Отмара.'],notes:['Юрген прятаться не умеет: Скрытность партии с ним с помехой.','40 зм, 2 зелья лечения.'],rel:['c11','p1']},
+{id:'c11',f:2,n:'11',z:'Второй этаж',k:'goal',r:[230,90,96,70],name:'Смотровая над допросной',who:'Заперта',what:['Клеймо Безымянного с царской печатью.','Валик допроса Ортвина: дознаватель спрашивает о чейнджлинге из Черна. Черн ищет Пятого.'],notes:['Ключ у агентов в коридоре или Ловкость Сл 16.','30 зм, 10 болтов и 2 сонных.'],rel:['c10','c8']},
+{id:'c12',f:2,n:'12',z:'Второй этаж',k:'place',r:[360,80,320,170],name:'Кабинет Приказчика',who:'Отмар в 20:00 и после 23:30',what:['Сейф: 200 зм; приказ «если не заговорит за три ночи — особый ярус, затем роса»; план провокации против Дроу-Крайса.'],notes:['Код сейфа 2-0-3 (с валика) или Ловкость Сл 18.'],rel:['c3','d1']},
+{id:'c13',f:2,n:'13',z:'Второй этаж',k:'goal',r:[300,400,620,160],name:'Столовая Отмара',who:'Отмар; капитан Нолль 22:00–22:40',what:['21:50 Отмар один капает росу в бокал с бронзовым ободком и на 5 минут выходит.','22:20 тост «за тишину в городе»: пола кафтана с книгой над краем скатерти.','22:40 Нолль уходит.'],notes:['Вытащить книгу из-под стола: Ловкость рук Сл 15.','Спрятаться: под столом, за шторами, на балконе.','За пейзажем над камином черепка для Кроута: Анализ Сл 12.'],rel:['c3','d1']}
+];
+const T=[
+['19:30','Партия у пристани на Солодовой.','s1','c12'],
+['20:00','Перекличка: Юрген читает имена на ступенях храма.','p1','c12'],
+['20:30','В зале наставлений начинается занятие.','c2','c12'],
+['20:45','Отмар читает дело Маларка в архиве.','c9','c9'],
+['21:00','Юрген в допросной, Брант начинает.','c10','c9'],
+['21:20','Отмар в тайном кабинете берёт малую дозу росы.','c3','c3'],
+['21:50','Отмар один в столовой: яд в бокал гостя, потом выходит на 5 минут.','c13','c13'],
+['22:00','Ужин с капитаном Ноллем.','c13','c13'],
+['22:20','Тост «за тишину в городе». Шанс достать книгу.','c13','c13'],
+['22:30','Брант вытягивает из Юргена имя Лиссы.','c10','c13'],
+['22:40','Нолль уходит.','c13','c13'],
+['22:50','Отмар спускается в допросную.','c10','c10'],
+['23:00','Клеймение Юргена.','c10','c10'],
+['23:30','Отмар в кабинете до двух ночи.','c12','c12'],
+['01:00','Гвидо отчаливает от пристани.','s1','c12']];
+const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+const $=id=>document.getElementById(id);
+let sel='p5',view='city',floor=1,step=0;
+const room=p=>p.f!==undefined;
+function cityPoint(p){return room(p)?byId.p5:p}
+function drawCity(){
+  const g=$('cityMk');
+  g.innerHTML=P.filter(p=>!room(p)).map(p=>`<g class="mk${p.id===sel||(room(byId[sel])&&p.id==='p5')?' sel':''}" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.name}"><circle class="b" cx="${p.x}" cy="${p.y}" r="${p.id==='p5'?20:16}" fill="${C[p.k]}"/><text x="${p.x}" y="${p.y}">${p.n}</text></g>`).join('')+otmarCity();
+}
+function otmarCity(){const o=cityPoint(byId[T[step][3]]);return `<circle class="otmar" cx="${o.x}" cy="${o.y}" r="26"/>`}
+function drawPlan(){
+  const g=$('plan');
+  const rooms=P.filter(p=>room(p)&&p.f===floor);
+  const deco={0:'<rect x="80" y="400" width="200" height="120" fill="#262030" stroke="#3a3346" stroke-width="2"/><text class="lbl" x="96" y="466">лестница</text><rect x="300" y="400" width="240" height="120" fill="#262030" stroke="#3a3346" stroke-width="2"/><text class="lbl" x="316" y="466">пустые камеры</text><path d="M80 220 v40" stroke="#ff5c8a" stroke-width="10"/><text class="lbl" x="96" y="300">ход в крипту</text><path d="M700 62 h60" stroke="#ece8f2" stroke-width="10"/><text class="lbl" x="780" y="50">дверь во двор</text>',1:'<path d="M470 580 h60" stroke="#ece8f2" stroke-width="10"/><text class="lbl" x="440" y="604">главные двери</text>',2:'<rect x="80" y="400" width="200" height="160" fill="#262030" stroke="#3a3346" stroke-width="2"/><text class="lbl" x="104" y="486">лестницы вниз</text><rect x="440" y="566" width="340" height="14" fill="#4a4258"/><text class="lbl" x="560" y="600">балкон над площадью</text>'}[floor];
+  const o=T[step][3];
+  g.innerHTML=rooms.map(p=>{
+    const rs=[p.r].concat(p.r2?[p.r2]:[]);
+    return rs.map(r=>`<g class="room${p.id===sel?' sel':''}" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.name}"><rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="6" fill="${C[p.k]}"/>${r[2]>=110?`<text class="n" x="${r[0]+12}" y="${r[1]+26}">${p.n}</text><text x="${r[0]+12}" y="${r[1]+50}">${r[2]>=200&&r[3]>=60?p.name:''}</text>`:`<text class="n" x="${r[0]+10}" y="${r[1]+26}">${p.n}</text>`}${p.id===o?`<rect class="otmar" x="${r[0]+6}" y="${r[1]+6}" width="${r[2]-12}" height="${r[3]-12}" rx="6"/>`:''}</g>`).join('');
+  }).join('')+deco;
+  $('north').textContent=floor===0?'север: двор и псарня':'север';
+}
+function li(a){return a.length?'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>':''}
+function drawCard(){
+  const p=byId[sel];const o=T[step][3];
+  const here=(o===p.id||(p.id==='p5'&&room(byId[o])))?`<div class="now">${T[step][0]}: здесь Отмар${p.id==='p5'?' ('+byId[o].name.toLowerCase()+')':''}.</div>`:'';
+  const ev=T.filter(t=>t[2]===p.id).map(t=>`${t[0]} — ${t[1]}`);
+  $('card').innerHTML=`<span class="tag" style="background:${C[p.k]}">${KIND[p.k]}</span><h2>${p.name}</h2><p class="zn">${p.z}${room(p)?', комната '+p.n:''}</p><h3>Кто здесь</h3><p>${p.who}</p><h3>Что происходит</h3>${li(p.what)}${p.notes.length?'<h3>Проверки, коды, добыча</h3>'+li(p.notes):''}${ev.length?'<h3>По времени</h3>'+li(ev):''}${here}<h3>Связано</h3><div class="chips">${p.rel.map(r=>`<button class="chip" data-id="${r}">${byId[r].name}</button>`).join('')}</div>`;
+}
+function drawTime(){
+  const t=T[step];$('clock').textContent=t[0];$('ev').textContent=t[1];
+  const o=byId[t[3]];$('om').textContent='Отмар: '+o.name.toLowerCase()+(room(o)?' ('+o.z.toLowerCase()+')':'')+'.';
+}
+function setView(v){view=v;$('city').classList.toggle('hide',v!=='city');$('inside').classList.toggle('hide',v==='city');$('floors').hidden=v==='city';$('v-city').setAttribute('aria-pressed',v==='city');$('v-in').setAttribute('aria-pressed',v!=='city');drawAll()}
+function setFloor(f){floor=f;document.querySelectorAll('#floors button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===f));drawAll()}
+function pick(id){sel=id;const p=byId[id];if(room(p)){if(view==='city'){} if(view!=='city'&&p.f!==floor)setFloor(p.f)}drawAll()}
+function drawAll(){drawCity();drawPlan();drawCard();drawTime()}
+function onAct(e){const t=e.target.closest&&e.target.closest('[data-id]');if(!t||t.closest('#list'))return;const id=t.dataset.id,p=byId[id];if(t.classList.contains('chip')){if(room(p)){setView('in');setFloor(p.f)}else setView('city')}else if(id==='p5'&&sel==='p5'){setView('in');return}pick(id)}
+document.addEventListener('click',onAct);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.mk,.room')){e.preventDefault();onAct(e)}});
+$('v-city').onclick=()=>setView('city');
+$('v-in').onclick=()=>setView('in');
+document.querySelectorAll('#floors button').forEach(b=>b.onclick=()=>setFloor(+b.dataset.f));
+$('slider').oninput=e=>{step=+e.target.value;const pl=byId[T[step][2]];if(room(pl)&&view!=='city'&&pl.f!==floor)setFloor(pl.f);drawAll()};
+$('t-guard').onchange=e=>{$('guards').style.display=e.target.checked?'':'none';$('towers').style.display=e.target.checked?'':'none'};
+$('t-route').onchange=e=>{$('route').style.display=e.target.checked?'':'none'};
+const groups={};P.forEach(p=>{(groups[p.z]=groups[p.z]||[]).push(p)});
+$('list').innerHTML=Object.entries(groups).map(([z,a])=>`<div><h3>${z}</h3>${a.map(p=>`<button class="chip-l" data-id="${p.id}"><b style="color:${C[p.k]}">${p.n}</b> ${p.name}</button>`).join('')}</div>`).join('');
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;e.stopPropagation();const p=byId[b.dataset.id];if(room(p)){setView('in');setFloor(p.f)}else setView('city');pick(p.id);$('card').scrollIntoView({behavior:'smooth',block:'nearest'})},true);
+drawAll();
+}
+</script>
+</body>
+</html>
